@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import threading
-import urllib.error
-import urllib.request
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -28,17 +28,21 @@ def _start_server() -> tuple[Any, str]:
 
 
 def _post(base: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    req = urllib.request.Request(
-        base + "/security/eval",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    parts = urlsplit(base)
+    if parts.scheme != "http" or parts.hostname != "127.0.0.1":
+        raise ValueError("test client only posts to the local HTTP server")
+    conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
     try:
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            return int(resp.status), json.loads(resp.read())
-    except urllib.error.HTTPError as exc:
-        return int(exc.code), json.loads(exc.read())
+        conn.request(
+            "POST",
+            "/security/eval",
+            body=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        resp = conn.getresponse()
+        return int(resp.status), json.loads(resp.read())
+    finally:
+        conn.close()
 
 
 @pytest.mark.parametrize(
