@@ -195,7 +195,7 @@ def test_security_eval_still_accepts_valid_request() -> None:
         ({"tool_name": "Read", "action": {"name": "read"}}, "action"),
         ({"tool_name": "Read", "action": None}, "action"),
         ({"tool_name": "Read", "resource": {"a": 1}}, "resource"),
-        ({"tool_name": "Read", "resource": ["/tmp/x"]}, "resource"),
+        ({"tool_name": "Read", "resource": ["/var/data/x"]}, "resource"),
         ({"tool_name": "Read", "resource": None}, "resource"),
     ],
 )
